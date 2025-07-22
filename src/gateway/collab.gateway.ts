@@ -15,6 +15,7 @@ import { RoomsService } from '../rooms/rooms.service';
 import { UsersService } from '../users/users.service';
 import { RedisPubSubService, ROOM_UPDATES_CHANNEL, PRESENCE_CHANNEL } from '../redis/redis-pubsub.service';
 import { WsExceptionFilter } from '../common/filters/ws-exception.filter';
+import { MetricsService } from '../metrics/metrics.service';
 import {
   JoinRoomPayload,
   LeaveRoomPayload,
@@ -38,6 +39,7 @@ export class CollabGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private readonly roomsService: RoomsService,
     private readonly usersService: UsersService,
     private readonly redisPubSub: RedisPubSubService,
+    private readonly metricsService: MetricsService,
   ) {
     this.redisPubSub.subscribe(ROOM_UPDATES_CHANNEL, (raw) => {
       const event = JSON.parse(raw);
@@ -51,10 +53,12 @@ export class CollabGateway implements OnGatewayConnection, OnGatewayDisconnect {
   }
 
   async handleConnection(client: Socket) {
+    this.metricsService.incrementConnections();
     this.logger.log(`Client connected: ${client.id}`);
   }
 
   async handleDisconnect(client: Socket) {
+    this.metricsService.decrementConnections();
     const userId = this.socketUserMap.get(client.id);
     if (userId) {
       await this.usersService.setOnline(userId, false);
