@@ -146,6 +146,17 @@ export class CollabGateway implements OnGatewayConnection, OnGatewayDisconnect {
     @ConnectedSocket() client: Socket,
     @MessageBody() payload: TypingPayload,
   ) {
-    client.to(payload.roomId).emit('userTyping', { userId: payload.userId });
+    if (!payload?.roomId || !payload?.userId) return;
+    client.to(payload.roomId).emit('userTyping', {
+      userId: payload.userId,
+      roomId: payload.roomId,
+    });
+  }
+
+  @SubscribeMessage('getRoomList')
+  handleGetRoomList(@ConnectedSocket() client: Socket) {
+    const rooms = this.roomsService.getActiveRooms();
+    client.emit('roomList', { rooms });
+    return { event: 'roomList', data: { rooms } };
   }
 }
