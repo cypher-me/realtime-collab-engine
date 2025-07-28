@@ -14,6 +14,7 @@ import { MessagesService } from '../messages/messages.service';
 import { RoomsService } from '../rooms/rooms.service';
 import { UsersService } from '../users/users.service';
 import { RedisPubSubService, ROOM_UPDATES_CHANNEL, PRESENCE_CHANNEL } from '../redis/redis-pubsub.service';
+import { PresenceService } from '../redis/presence.service';
 import { WsExceptionFilter } from '../common/filters/ws-exception.filter';
 import { MetricsService } from '../metrics/metrics.service';
 import {
@@ -40,6 +41,7 @@ export class CollabGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private readonly usersService: UsersService,
     private readonly redisPubSub: RedisPubSubService,
     private readonly metricsService: MetricsService,
+    private readonly presenceService: PresenceService,
   ) {
     this.redisPubSub.subscribe(ROOM_UPDATES_CHANNEL, (raw) => {
       const event = JSON.parse(raw);
@@ -78,7 +80,9 @@ export class CollabGateway implements OnGatewayConnection, OnGatewayDisconnect {
     await this.usersService.setOnline(userId, true);
 
     const members = this.roomsService.addMember(roomId, userId);
-    await this.redisPubSub.publish(PRESENCE_CHANNEL, { roomId, payload: { onlineUsers: members } });
+    await this.presenceService.heartbeat(roomId, userId);
+    const redisMembers = await this.presenceService.getActiveUsers(roomId);
+    await this.redisPubSub.publish(PRESENCE_CHANNEL, { roomId, payload: { onlineUsers: redisMembers } });
 
     client.to(roomId).emit('userJoined', { userId, roomId });
     this.logger.log(`User ${userId} joined room ${roomId}`);
@@ -93,6 +97,7 @@ export class CollabGateway implements OnGatewayConnection, OnGatewayDisconnect {
     const { roomId, userId } = payload;
     await client.leave(roomId);
     const members = this.roomsService.removeMember(roomId, userId);
+    await this.presenceService.removeUser(roomId, userId);
     await this.redisPubSub.publish(PRESENCE_CHANNEL, { roomId, payload: { onlineUsers: members } });
 
     client.to(roomId).emit('userLeft', { userId, roomId });
