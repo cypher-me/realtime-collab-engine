@@ -7,10 +7,11 @@ import { RedisPubSubService } from '../redis/redis-pubsub.service';
 import { PresenceService } from '../redis/presence.service';
 import { AuthModule } from '../auth/auth.module';
 import { MetricsService } from '../metrics/metrics.service';
+import { WsRateLimitGuard } from '../common/guards/ws-rate-limit.guard';
 
 @Module({
   imports: [MessagesModule, RoomsModule, UsersModule, AuthModule],
-  providers: [CollabGateway, RedisPubSubService, PresenceService, MetricsService],
+  providers: [CollabGateway, RedisPubSubService, PresenceService, MetricsService, WsRateLimitGuard],
   exports: [CollabGateway, MetricsService],
 })
 export class GatewayModule {}

@@ -16,6 +16,7 @@ import { UsersService } from '../users/users.service';
 import { RedisPubSubService, ROOM_UPDATES_CHANNEL, PRESENCE_CHANNEL } from '../redis/redis-pubsub.service';
 import { PresenceService } from '../redis/presence.service';
 import { WsExceptionFilter } from '../common/filters/ws-exception.filter';
+import { WsRateLimitGuard } from '../common/guards/ws-rate-limit.guard';
 import { MetricsService } from '../metrics/metrics.service';
 import {
   JoinRoomPayload,
@@ -42,6 +43,7 @@ export class CollabGateway implements OnGatewayConnection, OnGatewayDisconnect {
     private readonly redisPubSub: RedisPubSubService,
     private readonly metricsService: MetricsService,
     private readonly presenceService: PresenceService,
+    private readonly rateLimitGuard: WsRateLimitGuard,
   ) {
     this.redisPubSub.subscribe(ROOM_UPDATES_CHANNEL, (raw) => {
       const event = JSON.parse(raw);
@@ -66,6 +68,7 @@ export class CollabGateway implements OnGatewayConnection, OnGatewayDisconnect {
       await this.usersService.setOnline(userId, false);
       this.socketUserMap.delete(client.id);
     }
+    this.rateLimitGuard.clearSocket(client.id);
     this.logger.log(`Client disconnected: ${client.id}`);
   }
 
