@@ -1,6 +1,6 @@
 # Real-Time Collaboration Engine
 
-A production-ready real-time collaboration backend built with **NestJS**, **Socket.io**, **Redis Pub/Sub**, and **PostgreSQL**.
+Real-Time Collaboration Engine is a production-ready backend for collaborative applications that need low-latency, multi-user communication.It combines **NestJS** and **Socket.io** for authenticated real-time messaging, room presence, typing indicators, and system broadcast flows.The platform uses **Redis Pub/Sub** to synchronize events across instances for horizontal scaling, while **PostgreSQL** persists users, rooms, and messages.Together with JWT-based auth, REST endpoints, and strict TypeScript contracts, it provides a reliable foundation for chat and collaborative editing systems.
 
 ## Features
 
